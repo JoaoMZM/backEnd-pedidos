@@ -85,13 +85,11 @@ const pedidoRepository = {
         try {
             await conn.beginTransaction();
 
-            const sqlItemPed = 'DELETE * FORM itenspedidos = Id ?;';
-            const [rowsItemPed] = (sqlItemPed, [id]);
+            const sqlItemPed = 'DELETE FROM itenspedidos WHERE Id = ?';
+            const [rowsItemPed] = await conn.execute(sqlItemPed, [id]);
 
-
-            const sqlPed = 'UPDATE pedidos SET SubTotal = ? WHERE Id = ?'
-            const valuesPed = [pedido.subTotal, idPedido];
-            const [rowsPed] = (valuesPed, sqlPed);
+            const sqlPed = 'UPDATE pedidos SET SubTotal = ? WHERE Id = ?';
+            const [rowsPed] = await conn.execute(sqlPed, [pedido.subTotal, idPedido]);
 
             await conn.commit();
             return { rowsItemPed, rowsPed }
