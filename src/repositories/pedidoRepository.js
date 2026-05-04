@@ -6,26 +6,21 @@ const pedidoRepository = {
         try {
             await conn.beginTransaction();
 
-            const sqlPed = 'INSERT INTO pedidos (ClienteId, SubTotal, Status) VALUES (?, ?, ?, ?);';
+            const sqlPed = 'INSERT INTO pedidos (ClienteId, SubTotal, Status) VALUES (?, ?, ?);';
             const valuesPed = [pedido.clienteId, pedido.subTotal, pedido.status];
             const [rowsPed] = await conn.execute(sqlPed, valuesPed);
 
-            const idpedido = rowsPed.insertId;
+            const idPedido = rowsPed.insertId;
 
             itemPed.forEach(async element => {
-                const sqlItemPed = 'INSERT INTO itensPedidos (pedidoId, ProdutoId, Quantidade, ValorItem) VALUES (?, ?);';
-                const valuesItemPed = [rowsPed.insertId, element.pedidoId, element.produtoId, element.produtoId, element.quantidade];
+                const sqlItemPed = 'INSERT INTO itenspedidos (pedidoId, ProdutoId, Quantidade, ValorItem) VALUES (?, ?, ?, ?);';
+                const valuesItemPed = [idPedido, element.produtoId, element.produtoId, element.quantidade];
                 await conn.execute(sqlItemPed, valuesItemPed);
             });
 
 
-            const sqlEnd = 'INSERT INTO enderecos (Idpedido, numero, logradouro, complemento, bairro, localidade, uf, estado, regiao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);';
-            const valuesEnd = [idpedido, endereco.numero, endereco.logradouro, endereco.complemento, endereco.bairro, endereco.localidade, endereco.uf, endereco.estado, endereco.regiao];
-            const [rowsEnd] = await conn.execute(sqlEnd, valuesEnd);
-
-
             await conn.commit();
-            return { rowsPed, rowsItemPed, rowsEnd };
+            return { rowsPed };
         } catch (error) {
             await conn.rollback();
             throw new Error(error);

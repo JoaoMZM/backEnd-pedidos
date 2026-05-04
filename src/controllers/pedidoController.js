@@ -14,12 +14,14 @@ const pedidoController = {
                     produtoId: item.produtoId,
                     quantidade: item.quantidade,
                     valorItem: item.valorItem
-                }))
+                })
+            );
+
             const subTotalItens = ItensPedido.calcularSubTotal(itensPedido);
             console.log(clienteId, subTotalItens, Status.ABERTO)
-            const pedido = Pedido.criar({ clienteId, subTotalItens, Status: Status.ABERTO })
+            const pedido = Pedido.criar({ clienteId, subTotalItens, status: Status.ABERTO })
 
-            console.log(pedido)
+            console.log(pedido, itensPedido)
             const result = await pedidoRepository.criar(pedido, itensPedido);
 
             return res.status(201).json({ result });
