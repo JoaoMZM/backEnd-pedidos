@@ -18,8 +18,7 @@ const pedidoController = {
             );
 
             const subTotalItens = ItensPedido.calcularSubTotal(itensPedido);
-            console.log(clienteId, subTotalItens, Status.ABERTO)
-            const pedido = Pedido.criar({ clienteId, subTotalItens, status: Status.ABERTO })
+            const pedido = Pedido.editar({ clienteId, subTotalItens, status: Status.ABERTO })
 
             console.log(pedido, itensPedido)
             const result = await pedidoRepository.criar(pedido, itensPedido);
@@ -30,49 +29,99 @@ const pedidoController = {
             res.status(500).json({ message: 'Ocorreu um erro no servidor', errorMessage: error.message });
         }
     },
-    atualizar: async (req, res) => {
+    criarItem: async (req, res) => {
+        let pedidoId = req.params.id;
+        let { itens } = req.body;
+
+        const itensPedido = itens.map(item =>
+            ItensPedido.criar({
+                produtoId: item.produtoId,
+                quantidade: item.quantidade,
+                valorItem: item.valorItem
+            })
+        );
+        const pedidoSelecionado = await pedidoRepository.selectPedidoPorId(pedidoId);
+        const subTotalNovosItens = ItensPedido.calcularSubTotal(itensPedido);
+
+        const clienteId = pedidoSelecionado[0].ClienteId;
+        const status = pedidoSelecionado[0].Status;
+
+        const subTotalAnterior = pedidoSelecionado[0].SubTotal;
+
+        const subTotalItens = Number(subTotalNovosItens) + Number(subTotalAnterior);
+        console.log(subTotalAnterior, clienteId, status)
+        const pedido = Pedido.editar({ clienteId, subTotalItens, status: status }, pedidoId);
+        console.log(pedido, itensPedido)
+
+        const result = await pedidoRepository.adicionarItem(pedido, itensPedido);
+
+        return res.status(200).json({ message: 'Item adicionado com sucesso', result })
+    },
+
+    atualizarItem: async (req, res) => {
+        let itemId = req.params.itemId;
+        let { produtoId, quantidade, valorItem } = req.body;
+
+        const itemSelecionado = await pedidoRepository.selectItemPorId(itemId);
+        console.log(itemSelecionado)
+
+        if (itemSelecionado.length == 0) {
+            return res.status(404).json({ message: "Item não encontrado" });
+        }
+
+        const pedidoId = itemSelecionado[0].PedidoId;
+        produtoId = produtoId ?? itemSelecionado[0].produtoId;
+        quantidade = quantidade ?? itemSelecionado[0].quantidade;
+        valorItem = valorItem ?? itemSelecionado[0].valorItem;
+
+
+        const itemPedido = ItensPedido.editar({ produtoId, quantidade, valorItem }, itemId)
+        console.log(pedidoId)
+        const pedidoSelecionado = await pedidoRepository.selectPedidoPorId(pedidoId);
+
+        const clienteId = pedidoSelecionado[0].ClienteId;
+        const status = pedidoSelecionado[0].Status;
+
+        const subTotalItens = ItensPedido.calcularSubTotal([itemPedido]);
+
+        console.log({ clienteId, subTotalItens, status: status }, pedidoId)
+        const pedido = Pedido.editar({ clienteId, subTotalItens, status: status }, pedidoId);
+
+
+        const result = await pedidoRepository.updateItensPedidos(pedido, itemPedido);
+
+        return res.status(200).json({ message: 'Item adicionado com sucesso', result })
+    },
+    deletarItem: async (req, res) => {
         try {
-            const id = Number(req.query.id);
-            let { nome, cpf, cep, telefone, numero } = req.body;
+            const id = req.params.id;
 
-            cep = limparNumero(cep);
-            const endereco = await buscarCep(cep);
+            const itemSelecionado = await pedidoRepository.selectItemPorId(id);
 
-            const clienteSelecionado = await clienteRepository.selecionarId(id);
-
-            if (clienteSelecionado.length == 0) {
-                return res.status(404).json({ message: "Categoria não encontrada" })
+            if (itemSelecionado.length === 0) {
+                return res.status(404).json({ message: "Item não encontrado" })
             }
 
-            const logradouro = endereco.logradouro;
-            const complemento = endereco.complemento ?? null;
-            const bairro = endereco.bairro;
-            const localidade = endereco.localidade;
-            const uf = endereco.uf;
-            const estado = endereco.estado;
-            const regiao = endereco.regiao;
+            const pedidoId = itemSelecionado[0].PedidoId;
 
-            cpf = limparNumero(cpf);
-            telefone = limparNumero(telefone);
+            const pedidosItensSelecionados = await pedidoRepository.selectItemPorPedido(pedidoId);
 
-            const clienteObj = Cliente.editar({ nome, cpf, cep }, id);
-            const telefoneObj = Telefone.criar({ telefone });
-            const enderecoObj = Endereco.criar({ numero, logradouro, complemento, bairro, localidade, uf, estado, regiao });
+            const pedidoSelecionado = await pedidoRepository.selectPedidoPorId(pedidoId);
+            const subTotalAnterior = await pedidoSelecionado[0].SubTotal;
 
-            const resultCli = await clienteRepository.editar(id, clienteObj, telefoneObj, enderecoObj);
+            const subTotalDeletado = ItensPedido.calcularSubTotal(pedidosItensSelecionados);
 
-            return res.status(200).json({ resultCli });
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Ocorreu um erro no servidor', errorMessage: error.message });
-        }
-    },
-    deletar: async (req, res) => {
-        try {
-            const id = Number(req.params.id);
+            const subTotalItens = subTotalAnterior - subTotalDeletado;
 
-            const resultCli = await clienteRepository.deletar(id);
-            res.status(200).json({ resultCli });
+            const clienteId = pedidoSelecionado[0].ClienteId;
+            const status = pedidoSelecionado[0].Status;
+
+            const pedido = Pedido.editar({ clienteId, subTotalItens, status: status }, pedidoId)
+
+            const result = await pedidoRepository.deleteItem(id, pedido, pedidoId);
+
+            return res.status(200).json({message: "Item excluído com sucesso", result})
+            
         } catch (error) {
             console.error(error);
             res.status(500).json({ message: 'Ocorreu um erro no servidor', errorMessage: error.message });

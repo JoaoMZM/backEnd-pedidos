@@ -30,25 +30,25 @@ const pedidoRepository = {
         }
     },
 
-    editar: async (idpedido, pedido, telefone, endereco) => {
+    adicionarItem: async (pedido, itemPed) => {
         const conn = await db.getConnection();
         try {
             await conn.beginTransaction();
 
-            const sqlPed = 'UPDATE pedidos SET Nome = ?, Cpf = ?, Cep = ? WHERE Id = ?;';
-            const valuesPed = [pedido.nome, pedido.cpf, pedido.cep, idpedido];
-            const [rowsPed] = await conn.execute(sqlPed, valuesPed);
+            const idPedido = pedido.id;
 
-            const sqlTel = 'UPDATE itensPedidos SET Telefone = ? WHERE Idpedido = ?;';
-            const valuesTel = [telefone.telefone, idpedido];
-            const [rowsTel] = await conn.execute(sqlTel, valuesTel);
+            itemPed.forEach(async element => {
+                const sqlItemPed = 'INSERT INTO itenspedidos (pedidoId, ProdutoId, Quantidade, ValorItem) VALUES (?, ?, ?, ?);';
+                const valuesItemPed = [idPedido, element.produtoId, element.quantidade, element.valorItem];
+                await conn.execute(sqlItemPed, valuesItemPed);
+            });
 
-            const sqlEnd = 'UPDATE enderecos SET numero = ?, logradouro = ?, complemento = ?, bairro = ?, localidade = ?, uf = ?, estado = ?, regiao = ? WHERE Idpedido = ?;';
-            const valuesEnd = [endereco.numero, endereco.logradouro, endereco.complemento, endereco.bairro, endereco.localidade, endereco.uf, endereco.estado, endereco.regiao, idpedido];
-            const [rowsEnd] = await conn.execute(sqlEnd, valuesEnd);
+            const sqlPed = 'UPDATE pedidos SET SubTotal = ? WHERE Id = ?'
+            const valuesPed = [pedido.subTotal, idPedido];
 
+            const rowsPed = await conn.execute(sqlPed, valuesPed);
             await conn.commit();
-            return { rowsPed, rowsTel, rowsEnd };
+            return { rowsPed }
         } catch (error) {
             await conn.rollback();
             throw error;
@@ -56,14 +56,74 @@ const pedidoRepository = {
             conn.release();
         }
     },
+    updateItensPedidos: async (pedido, itemPedido) => {
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
 
+            const idPedido = pedido.id;
+            console.log(idPedido)
+            const sqlItemPed = 'UPDATE itenspedidos SET pedidoId = ?, ProdutoId = ?, Quantidade = ?, ValorItem = ? WHERE Id = ?;';
+            const valuesItemPed = [idPedido, itemPedido.produtoId, itemPedido.quantidade, itemPedido.valorItem, itemPedido.id];
+            await conn.execute(sqlItemPed, valuesItemPed);
+
+            const sqlPed = 'UPDATE pedidos SET SubTotal = ? WHERE Id = ?'
+            const valuesPed = [pedido.subTotal, idPedido];
+
+            const rowsPed = await conn.execute(sqlPed, valuesPed);
+            await conn.commit();
+            return { rowsPed }
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
+    },
+    deleteItem: async (id, pedido, idPedido) => {
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+
+            const sqlItemPed = 'DELETE * FORM itenspedidos = Id ?;';
+            const [rowsItemPed] = (sqlItemPed, [id]);
+
+
+            const sqlPed = 'UPDATE pedidos SET SubTotal = ? WHERE Id = ?'
+            const valuesPed = [pedido.subTotal, idPedido];
+            const [rowsPed] = (valuesPed, sqlPed);
+
+            await conn.commit();
+            return { rowsItemPed, rowsPed }
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
+    },
+    selectPedidoPorId: async (Id) => {
+        const sql = 'SELECT * FROM pedidos WHERE id = ?;'
+        const [rows] = await db.execute(sql, [Id]);
+
+        return rows;
+    },
+    selectItemPorId: async (Id) => {
+        const sql = 'SELECT * FROM itenspedidos WHERE Id = ?;'
+        const [rows] = await db.execute(sql, [Id]);
+        return rows;
+    },
     buscarPorCpf: async (cpf) => {
         const sql = 'SELECT * FROM pedidos WHERE cpf = ?;';
         const value = cpf;
         const [rows] = await db.execute(sql, [value]);
         return rows;
     },
-
+    selectItemPorPedido: async (idPedido) => {
+        const sql = 'SELECT * FROM itensPedidos WHERE PedidoId = ?;';
+        const [rows] = await db.execute(sql, [idPedido]);
+        return rows;
+    },
     selecionar: async () => {
         const sql = 'SELECT pedidos.Id, pedidos.Nome, pedidos.Cpf, pedidos.Cep, pedidos.DataCad, itensPedidos.Telefone, enderecos.numero, enderecos.logradouro, enderecos.complemento, enderecos.bairro, enderecos.localidade, enderecos.uf, enderecos.estado, enderecos.regiao FROM pedidos LEFT JOIN itensPedidos ON itensPedidos.Idpedido = pedidos.Id LEFT JOIN enderecos ON enderecos.Idpedido = pedidos.Id;';
         const [rows] = await db.execute(sql);
