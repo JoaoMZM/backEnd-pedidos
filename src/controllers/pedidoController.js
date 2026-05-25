@@ -104,12 +104,12 @@ const pedidoController = {
 
             const pedidoId = itemSelecionado[0].PedidoId;
 
-            const pedidosItensSelecionados = await pedidoRepository.selectItemPorPedido(pedidoId);
+            console.log(itemSelecionado)
+            const subTotalDeletado = ItensPedido.calcularSubTotal(itemSelecionado);
+            console.log(subTotalDeletado)
 
             const pedidoSelecionado = await pedidoRepository.selectPedidoPorId(pedidoId);
             const subTotalAnterior = await pedidoSelecionado[0].SubTotal;
-
-            const subTotalDeletado = ItensPedido.calcularSubTotal(pedidosItensSelecionados);
 
             const subTotalItens = subTotalAnterior - subTotalDeletado;
 
@@ -120,21 +120,34 @@ const pedidoController = {
 
             const result = await pedidoRepository.deleteItem(id, pedido, pedidoId);
 
-            return res.status(200).json({message: "Item excluído com sucesso", result})
-            
+            return res.status(200).json({ message: "Item excluído com sucesso", result })
+
         } catch (error) {
             console.error(error);
             res.status(500).json({ message: 'Ocorreu um erro no servidor', errorMessage: error.message });
         }
     },
-    selecionar: async (req, res) => {
+    atualizarPedido: async (req, res) => {
         try {
-            const id = Number(req.query.id);
-            let resultCli = await clienteRepository.selecionar();
-            if (id) {
-                resultCli = await clienteRepository.selecionarId(id);
+            const {id} = req.params;
+            const { statusPedido } = req.body;
+
+            if (!id) return res.status(400).json({ message: "Informe o ID" });
+            const pedidoSelecionado = await pedidoRepository.selecionarId(id);
+            if (!pedidoSelecionado) return res.status(404).json({ message: "Pedido não encontrado" });
+            if (!statusPedido) return res.status(400).json({ message: "Altere algum valor" });
+
+            const pedidoInformações = {
+                clienteId: pedidoSelecionado[0].ClienteId,
+                subTotalItens: pedidoSelecionado[0].SubTotal,
+                status: statusPedido
             }
-            res.status(200).json({ resultCli });
+
+            const pedido = Pedido.editar(pedidoInformações, id);
+
+            const result = await pedidoRepository.updatePedido(pedido);
+            
+            return res.status(200).json({message: "pedido atualizado", result})
         } catch (error) {
             console.error(error);
             res.status(500).json({ message: 'Ocorreu um erro no servidor', errorMessage: error.message });

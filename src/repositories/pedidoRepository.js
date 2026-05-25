@@ -36,7 +36,7 @@ const pedidoRepository = {
             await conn.beginTransaction();
 
             const idPedido = pedido.id;
-
+            
             itemPed.forEach(async element => {
                 const sqlItemPed = 'INSERT INTO itenspedidos (pedidoId, ProdutoId, Quantidade, ValorItem) VALUES (?, ?, ?, ?);';
                 const valuesItemPed = [idPedido, element.produtoId, element.quantidade, element.valorItem];
@@ -122,11 +122,6 @@ const pedidoRepository = {
         const [rows] = await db.execute(sql, [idPedido]);
         return rows;
     },
-    selecionar: async () => {
-        const sql = 'SELECT pedidos.Id, pedidos.Nome, pedidos.Cpf, pedidos.Cep, pedidos.DataCad, itensPedidos.Telefone, enderecos.numero, enderecos.logradouro, enderecos.complemento, enderecos.bairro, enderecos.localidade, enderecos.uf, enderecos.estado, enderecos.regiao FROM pedidos LEFT JOIN itensPedidos ON itensPedidos.Idpedido = pedidos.Id LEFT JOIN enderecos ON enderecos.Idpedido = pedidos.Id;';
-        const [rows] = await db.execute(sql);
-        return rows;
-    },
 
     deletar: async (idpedido) => {
         const conn = await db.getConnection();
@@ -154,8 +149,15 @@ const pedidoRepository = {
     },
 
     selecionarId: async (id) => {
-        const sql = 'SELECT pedidos.Id, pedidos.Nome, pedidos.Cpf, pedidos.Cep, pedidos.DataCad, itensPedidos.Telefone, enderecos.numero, enderecos.logradouro, enderecos.complemento, enderecos.bairro, enderecos.localidade, enderecos.uf, enderecos.estado, enderecos.regiao FROM pedidos LEFT JOIN itensPedidos ON itensPedidos.Idpedido = pedidos.Id LEFT JOIN enderecos ON enderecos.Idpedido = pedidos.Id WHERE pedidos.Id = ?;';
+        const sql = 'SELECT * FROM pedidos WHERE Id = ?';
         const [rows] = await db.execute(sql, [id]);
+        return rows;
+    },
+    updatePedido: async (pedido) => {
+        const sql = 'UPDATE pedidos SET Status = ? WHERE Id = ?;';
+        const values =  [pedido.status, pedido.id];
+        console.log(values)
+        const [rows] = await db.execute(sql, values);
         return rows;
     }
 };

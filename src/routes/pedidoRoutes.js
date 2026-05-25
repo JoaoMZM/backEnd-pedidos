@@ -4,7 +4,8 @@ const pedidoRoutes = Router();
 
 pedidoRoutes.post('/', pedidoController.criar);
 pedidoRoutes.post('/item/:id', pedidoController.criarItem);
-pedidoRoutes.put('/item/:itemId', pedidoController.atualizarItem)
-pedidoRoutes.delete('/item/:id', pedidoController.deletarItem)
+pedidoRoutes.put('/item/:itemId', pedidoController.atualizarItem);
+pedidoRoutes.put('/:id', pedidoController.atualizarPedido);
+pedidoRoutes.delete('/item/:id', pedidoController.deletarItem);
 
 export default pedidoRoutes;

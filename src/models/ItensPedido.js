@@ -62,7 +62,7 @@ export class ItensPedido {
 
     static calcularSubTotal(itens){
         return itens.reduce(
-            (total, item) => total + (item.valorItem * item.quantidade), 0
+            (total, item) => total + (item.ValorItem * item.Quantidade), 0
         );
     }
 
